@@ -1,0 +1,18 @@
+{
+  "name": "se331-online-survey-builder",
+  "version": "1.0.0",
+  "description": "Team 8: Online Survey Builder (SE331 Lab Final)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "seed": "node scripts/seed.js",
+    "test": "node --test tests/f3-f4.test.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "mongoose": "^8.9.5"
+  }
+}

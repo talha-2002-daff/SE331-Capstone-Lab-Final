@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Online Survey Builder - Member 2 (F3 & F4)</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 900px; margin: 24px auto; padding: 0 16px; background: #f7f8fa; color: #222; }
+    .card { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+    h1, h2, h3 { margin-top: 0; }
+    label { display: block; margin-top: 8px; font-weight: 600; font-size: 14px; }
+    input, select, textarea { width: 100%; padding: 8px; margin-top: 4px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; }
+    button { margin-top: 10px; padding: 8px 14px; border: none; border-radius: 4px; background: #2563eb; color: #fff; cursor: pointer; }
+    button.secondary { background: #4b5563; }
+    button.danger { background: #dc2626; }
+    button.success { background: #16a34a; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+    .draft { background: #fef3c7; color: #92400e; }
+    .published { background: #dcfce7; color: #166534; }
+    .closed { background: #fee2e2; color: #991b1b; }
+    .msg { padding: 8px 12px; border-radius: 4px; margin-bottom: 12px; display: none; }
+    .msg.ok { background: #dcfce7; color: #166534; display: block; }
+    .msg.err { background: #fee2e2; color: #991b1b; display: block; }
+  </style>
+</head>
+<body>
+  <h1>Online Survey Builder (F3 & F4)</h1>
+
+  <div id="feedback" class="msg"></div>
+
+  <div class="card">
+    <label for="userSelect">Active Stub User (x-user-id):</label>
+    <select id="userSelect" onchange="loadSurveys()"></select>
+  </div>
+
+  <div class="card">
+    <h2>F3: Create Survey</h2>
+    <label>Title</label>
+    <input id="surveyTitle" placeholder="e.g. Semester Feedback" />
+    <label>Close Date (must be in the future)</label>
+    <input id="surveyClose" type="datetime-local" />
+    <button onclick="createSurvey()">Create Draft Survey</button>
+  </div>
+
+  <div class="card">
+    <h2>F3 & F4: Surveys</h2>
+    <div id="surveyList">Loading...</div>
+  </div>
+
+  <script>
+    const feedback = document.getElementById('feedback');
+    const userSelect = document.getElementById('userSelect');
+
+    function showMsg(text, isError = false) {
+      feedback.textContent = text;
+      feedback.className = 'msg ' + (isError ? 'err' : 'ok');
+    }
+
+    function authHeaders() {
+      const headers = { 'Content-Type': 'application/json' };
+      if (userSelect.value) headers['x-user-id'] = userSelect.value;
+      return headers;
+    }
+
+    async function loadUsers() {
+      const res = await fetch('/api/users');
+      const users = await res.json();
+      userSelect.innerHTML = users.map(u => `<option value="${u._id}">${u.name} (${u.email})</option>`).join('');
+    }
+
+    async function loadSurveys() {
+      const res = await fetch('/api/surveys', { headers: authHeaders() });
+      const surveys = await res.json();
+      const container = document.getElementById('surveyList');
+      if (!res.ok) {
+        showMsg(surveys.error || 'Failed to load surveys', true);
+        container.innerHTML = '<p>Could not load surveys.</p>';
+        return;
+      }
+      if (!surveys.length) {
+        container.innerHTML = '<p>No surveys visible.</p>';
+        return;
+      }
+      container.innerHTML = surveys.map(s => `
+        <div class="card">
+          <h3>${s.title} <span class="badge ${s.status}">${s.status.toUpperCase()}</span></h3>
+          <p>Owner: ${s.owner?.name || s.owner} | Closes: ${new Date(s.closes_at).toLocaleString()} | Accepts Responses: ${s.accepts_responses}</p>
+          <button class="secondary" onclick="viewDetails('${s._id}')">View / Add Questions</button>
+          ${s.status === 'draft' ? `<button class="success" onclick="publishSurvey('${s._id}')">Publish</button>` : ''}
+          ${s.status === 'published' ? `<button class="danger" onclick="closeSurvey('${s._id}')">Close</button>` : ''}
+          <div id="details-${s._id}"></div>
+        </div>
+      `).join('');
+    }
+
+    async function createSurvey() {
+      const title = document.getElementById('surveyTitle').value;
+      const closes_at = document.getElementById('surveyClose').value;
+      const res = await fetch('/api/surveys', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ title, closes_at })
+      });
+      const data = await res.json();
+      if (!res.ok) return showMsg(data.error, true);
+      showMsg('Survey created as Draft!');
+      loadSurveys();
+    }
+
+    async function viewDetails(id) {
+      const res = await fetch(`/api/surveys/${id}`, { headers: authHeaders() });
+      const s = await res.json();
+      if (!res.ok) return showMsg(s.error, true);
+      const box = document.getElementById(`details-${id}`);
+      box.innerHTML = `
+        <hr />
+        <h4>Questions (${s.questions.length})</h4>
+        <ul>
+          ${s.questions.map(q => `<li><b>[${q.type}]</b> ${q.text} ${q.options.length ? '-> ' + q.options.map(o => o.text).join(', ') : ''}</li>`).join('')}
+        </ul>
+        <label>New Question Text</label>
+        <input id="qtext-${id}" placeholder="Enter question" />
+        <label>Type</label>
+        <select id="qtype-${id}">
+          <option value="single_choice">Single Choice (2-5 options)</option>
+          <option value="text">Text</option>
+        </select>
+        <label>Options (comma separated, for Single Choice)</label>
+        <input id="qopts-${id}" placeholder="Option 1, Option 2, Option 3" />
+        <button onclick="addQuestion('${id}')">Add Question</button>
+      `;
+    }
+
+    async function addQuestion(surveyId) {
+      const text = document.getElementById(`qtext-${surveyId}`).value;
+      const type = document.getElementById(`qtype-${surveyId}`).value;
+      const rawOpts = document.getElementById(`qopts-${surveyId}`).value;
+      const options = type === 'single_choice'
+        ? rawOpts.split(',').map(s => s.trim()).filter(Boolean)
+        : [];
+      const res = await fetch(`/api/surveys/${surveyId}/questions`, {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ text, type, options })
+      });
+      const data = await res.json();
+      if (!res.ok) return showMsg(data.error, true);
+      showMsg('Question added!');
+      viewDetails(surveyId);
+    }
+
+    async function publishSurvey(id) {
+      const res = await fetch(`/api/surveys/${id}/publish`, { method: 'PATCH', headers: authHeaders() });
+      const data = await res.json();
+      if (!res.ok) return showMsg(data.error, true);
+      showMsg('Survey published!');
+      loadSurveys();
+    }
+
+    async function closeSurvey(id) {
+      const res = await fetch(`/api/surveys/${id}/close`, { method: 'PATCH', headers: authHeaders() });
+      const data = await res.json();
+      if (!res.ok) return showMsg(data.error, true);
+      showMsg('Survey closed!');
+      loadSurveys();
+    }
+
+    loadUsers().then(loadSurveys);
+  </script>
+</body>
+</html>
