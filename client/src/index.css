@@ -20,3 +20,9 @@ button:disabled { opacity: 0.6; cursor: default; }
   .nav { flex-direction: column; gap: 8px; }
   .container { margin: 16px auto; }
 }
+.field-error { display: block; margin-top: 4px; color: #b00020; font-size: 13px; }
+input[aria-invalid="true"] { border-color: #b00020; }
+.profile-details p { margin: 6px 0; }
+.button-row { display: flex; gap: 8px; }
+.button-row button { flex: 1; }
+.secondary-button { background: #e8ecf5; color: #2b59c3; }
