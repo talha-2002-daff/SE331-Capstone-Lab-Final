@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-export default function PasswordInput({ label, name, value, onChange, autoComplete }) {
+export default function PasswordInput({ label, name, value, onChange, autoComplete, error }) {
   const [visible, setVisible] = useState(false);
 
   return (
@@ -13,6 +13,7 @@ export default function PasswordInput({ label, name, value, onChange, autoComple
           value={value}
           onChange={onChange}
           autoComplete={autoComplete}
+          aria-invalid={Boolean(error)}
         />
         <button
           type="button"
@@ -23,6 +24,7 @@ export default function PasswordInput({ label, name, value, onChange, autoComple
           {visible ? 'Hide' : 'Show'}
         </button>
       </div>
+      {error && <span className="field-error">{error}</span>}
     </label>
   );
 }

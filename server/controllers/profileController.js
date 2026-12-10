@@ -24,9 +24,12 @@ async function updateProfile(req, res) {
 }
 
 async function changePassword(req, res) {
-  const { oldPassword, newPassword } = req.body || {};
-  if (typeof oldPassword !== 'string' || !oldPassword) {
-    return sendError(res, 400, 'Old password is required');
+  const { currentPassword, newPassword } = req.body || {};
+  if (typeof currentPassword !== 'string' || !currentPassword) {
+    return sendError(res, 400, 'Current password is required');
+  }
+  if (typeof newPassword !== 'string' || !newPassword) {
+    return sendError(res, 400, 'New password is required');
   }
   const error = validatePassword(newPassword);
   if (error) return sendError(res, 400, error);
@@ -34,11 +37,11 @@ async function changePassword(req, res) {
   const user = await User.findById(req.user._id).select('+password +tokenVersion');
   if (!user) return sendError(res, 404, 'User not found');
 
-  const matches = await bcrypt.compare(oldPassword, user.password);
-  if (!matches) return sendError(res, 400, 'Old password is incorrect');
+  const matches = await bcrypt.compare(currentPassword, user.password);
+  if (!matches) return sendError(res, 400, 'Current password is incorrect');
 
-  const sameAsOld = await bcrypt.compare(newPassword, user.password);
-  if (sameAsOld) return sendError(res, 400, 'New password must be different from the old password');
+  const sameAsCurrent = await bcrypt.compare(newPassword, user.password);
+  if (sameAsCurrent) return sendError(res, 400, 'New password must be different from the current password');
 
   user.password = await bcrypt.hash(newPassword, 10);
   user.tokenVersion = (user.tokenVersion || 0) + 1;
