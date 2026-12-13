@@ -3,6 +3,7 @@ import { useAuth } from './context/AuthContext';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
 import Profile from './pages/Profile';
+import Surveys from './pages/Surveys';
 
 function ProtectedRoute({ children }) {
   const { user } = useAuth();
@@ -32,6 +33,7 @@ export default function App() {
         <div>
           {user ? (
             <>
+              <Link to="/surveys">Surveys</Link>
               <Link to="/profile">{user.name}</Link>
               <button className="link-button" onClick={handleLogout}>Logout</button>
             </>
@@ -47,8 +49,9 @@ export default function App() {
         <Routes>
           <Route path="/login" element={<GuestRoute><Login /></GuestRoute>} />
           <Route path="/signup" element={<GuestRoute><Signup /></GuestRoute>} />
+          <Route path="/surveys" element={<ProtectedRoute><Surveys /></ProtectedRoute>} />
           <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
-          <Route path="*" element={<Navigate to={user ? '/profile' : '/login'} replace />} />
+          <Route path="*" element={<Navigate to={user ? '/surveys' : '/login'} replace />} />
         </Routes>
       </main>
     </>
