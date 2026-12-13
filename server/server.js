@@ -5,6 +5,7 @@ require('dotenv').config({ quiet: true });
 const connectDB = require('./config/db');
 const authRoutes = require('./routes/authRoutes');
 const profileRoutes = require('./routes/profileRoutes');
+const surveyRoutes = require('./routes/surveyRoutes');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 const { isDevAuthEnabled } = require('./middleware/devAuth');
 
@@ -21,6 +22,7 @@ app.get('/', (req, res) => {
 
 app.use('/api/auth', authRoutes);
 app.use('/api/profile', profileRoutes);
+app.use('/api/surveys', surveyRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
